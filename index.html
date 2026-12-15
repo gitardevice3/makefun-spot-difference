@@ -1,0 +1,150 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141b3d"><title>Spot the Difference</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#0f1738,#3b1d5e,#123);color:#fff;overflow-x:hidden}
+.screen{display:none;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(20px + env(safe-area-inset-bottom));flex-direction:column;align-items:center}
+.screen.active{display:flex}
+.logo{margin-top:9dvh;text-align:center}.logo .icon{font-size:92px;filter:drop-shadow(0 14px 20px #0008);animation:float 3s ease-in-out infinite}
+h1{font-size:clamp(34px,9vw,56px);margin:8px 0;background:linear-gradient(90deg,#ffd23f,#ff7ad9,#5ee7ff);-webkit-background-clip:text;color:transparent}
+.sub{opacity:.88;text-align:center;max-width:420px;line-height:1.5}
+.play{margin-top:34px;font-size:28px;padding:20px 74px;border-radius:999px;background:linear-gradient(180deg,#ffe066,#ffb703);color:#442c00;border:0;font-weight:900;box-shadow:0 10px 0 #b97d00,0 22px 36px #0009;cursor:pointer}
+.play:active{transform:translateY(7px);box-shadow:0 3px 0 #b97d00}
+.menuBtns{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;justify-content:center}
+button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;padding:12px 20px;border-radius:999px;font-weight:800;cursor:pointer;font-size:16px}
+button:active{transform:scale(.96)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:14px;width:min(560px,100%);margin-top:24px}
+.lvl{aspect-ratio:1;border-radius:22px;font-size:34px;background:linear-gradient(160deg,#ffffff30,#ffffff12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.lvl small{font-size:12px;opacity:.85}.lvl .st{font-size:15px;color:#ffd23f;min-height:18px}
+.hud{position:sticky;top:0;z-index:10;width:100%;max-width:980px;display:flex;align-items:center;gap:8px;padding:10px 0;background:linear-gradient(#141b3dee,#141b3dcc);backdrop-filter:blur(8px)}
+.iconBtn{width:46px;height:46px;padding:0;font-size:21px;flex:none}
+.pill{background:#ffffff22;border:1px solid #ffffff33;padding:9px 12px;border-radius:999px;font-weight:800;white-space:nowrap;font-size:14px}
+.spacer{flex:1}#combo{color:#ffd23f}
+.progress{width:100%;max-width:980px;height:10px;background:#ffffff22;border-radius:99px;overflow:hidden}#progBar{height:100%;width:0;background:linear-gradient(90deg,#2bff88,#ffd23f);transition:width .4s}
+#msg{text-align:center;font-size:20px;font-weight:900;min-height:32px;padding:10px}
+.boards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%}
+.board{position:relative;width:min(44vw,460px);aspect-ratio:1;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px #0008;cursor:crosshair;background:#87ceeb;transition:transform .4s,opacity .4s}
+@media(max-width:700px){.board{width:94vw}.pill{padding:8px 9px;font-size:12px}.hideM{display:none}}
+.el{position:absolute;transform:translate(-50%,-50%);pointer-events:none;user-select:none;line-height:1;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 6px 6px #0006)}
+@keyframes float{50%{margin-top:-6px}}
+.ring{position:absolute;width:64px;height:64px;border:4px solid #2bff88;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:pop .35s;z-index:4}
+@keyframes pop{from{scale:.4}to{scale:1}}.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fade{opacity:0;transform:scale(.96)}
+.particle{position:absolute;pointer-events:none;font-size:22px;animation:burst 1s ease-out forwards;z-index:5}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(180deg);opacity:0}}
+.winCard{margin:auto;text-align:center;background:#ffffff18;border:1px solid #ffffff33;border-radius:28px;padding:36px 30px;width:min(440px,100%);box-shadow:0 24px 50px #0009}
+.winCard .trophy{font-size:84px}.bigStars{font-size:46px;letter-spacing:6px;margin:10px 0}
+.winScore{font-size:22px;font-weight:900;margin:14px 0 24px;line-height:1.6}
+</style></head><body>
+
+<section id="menu" class="screen active">
+ <div class="logo"><div class="icon">🔎</div><h1>Spot the<br>Difference</h1>
+ <p class="sub">Temukan 3 perbedaan di tiap gambar. Cepat, tepat, kumpulin bintangnya!</p></div>
+ <button class="play" id="playBtn">▶ PLAY</button>
+ <div class="menuBtns"><button id="levelsBtn">🗂 Pilih Level</button><button class="musicBtn">🎵 Musik: Mati</button></div>
+ <p class="sub" id="menuStars"></p>
+</section>
+
+<section id="levels" class="screen">
+ <h1 style="margin-top:5dvh">Pilih Level</h1>
+ <div class="grid" id="levelGrid"></div>
+ <div class="menuBtns"><button data-go="menu">🏠 Menu</button></div>
+</section>
+
+<section id="game" class="screen">
+ <div class="hud">
+  <button class="iconBtn" data-go="menu" title="Menu">🏠</button>
+  <span class="pill" id="level"></span><span class="pill" id="found"></span>
+  <span class="pill hideM" id="time"></span><span class="spacer"></span>
+  <span class="pill" id="combo"></span><span class="pill" id="score"></span>
+  <button class="iconBtn" id="hint" title="Hint -50">💡</button>
+  <button class="iconBtn musicBtn" title="Musik">🎵</button>
+ </div>
+ <div class="progress"><div id="progBar"></div></div>
+ <div id="msg"></div>
+ <div class="boards"><div class="board" id="left"></div><div class="board" id="right"></div></div>
+ <div class="menuBtns"><button id="restart">↻ Ulang Level</button><button data-go="levels">🗂 Level</button></div>
+</section>
+
+<section id="win" class="screen">
+ <div class="winCard"><div class="trophy">🏆</div><h1 id="winTitle">Menang!</h1>
+ <div class="bigStars" id="winStars"></div><div class="winScore" id="winScore"></div>
+ <button class="play" id="nextBtn" style="font-size:22px;padding:16px 48px">Level Berikutnya ▶</button>
+ <div class="menuBtns"><button data-go="levels">🗂 Pilih Level</button><button data-go="menu">🏠 Menu</button></div></div>
+</section>
+
+<script>
+const LEVELS=[
+{name:"Taman Pagi",bg:"linear-gradient(#8fd8ff 60%,#57b25e 60%)",items:[["☀️",15,15,64],["☁️",70,14,56],["🌳",20,62,90],["🏠",72,58,90],["🌻",42,84,44],["🦋",55,35,40],["🐶",60,86,52],["🌷",85,86,42]],diffs:[1,4,6]},
+{name:"Pantai",bg:"linear-gradient(#7fd4ff 55%,#ffe3a3 55%)",items:[["☀️",85,14,60],["⛵",30,42,70],["🏖️",65,68,80],["🦀",25,82,48],["🐚",50,88,40],["⭐",78,88,40],["🌴",12,62,84],["🪁",55,18,52]],diffs:[1,3,7]},
+{name:"Kota Malam",bg:"linear-gradient(#101736 70%,#2b2f4a 70%)",items:[["🌙",82,14,56],["⭐",20,14,36],["🏢",25,58,96],["🏢",68,58,96],["🚗",45,86,64],["🚦",88,72,56],["🐈",15,88,44],["💡",50,30,40]],diffs:[0,4,6]},
+{name:"Dapur",bg:"linear-gradient(#ffe8c9 65%,#c98a5a 65%)",items:[["🍎",20,30,48],["🍌",45,28,52],["🍰",72,32,60],["☕",30,62,52],["🍳",58,62,56],["🐭",85,84,44],["🧀",65,86,48],["🌻",12,66,48]],diffs:[2,5,7]},
+{name:"Hutan",bg:"linear-gradient(#b8e6c9 55%,#2e7d46 55%)",items:[["🌲",18,55,96],["🌲",80,55,96],["🦉",50,28,52],["🍄",35,84,48],["🦊",62,82,56],["🦋",28,30,40],["🌼",85,86,40],["☁️",70,14,52]],diffs:[2,4,6]},
+{name:"Sekolah",bg:"linear-gradient(#d9ecff 65%,#9a7b5a 65%)",items:[["🎒",22,62,64],["📚",48,58,60],["✏️",72,60,52],["🍎",85,34,44],["🕐",50,22,56],["🌍",18,28,56],["⚽",65,86,52],["🐰",35,86,48]],diffs:[0,4,7]},
+{name:"Luar Angkasa",bg:"linear-gradient(#05051c,#1b1040)",items:[["🚀",50,55,90],["🌍",18,22,64],["🌙",84,18,56],["⭐",30,70,38],["⭐",72,76,38],["🛸",80,48,64],["☄️",22,48,52],["👽",50,88,52]],diffs:[1,5,7]},
+{name:"Kebun Binatang",bg:"linear-gradient(#aee3ff 58%,#6fbf5a 58%)",items:[["🦁",25,68,76],["🐘",68,62,88],["🦒",88,48,80],["🦓",45,86,64],["🐵",15,34,52],["🦜",55,26,48],["🌳",35,50,80],["☀️",85,14,54]],diffs:[0,3,5]},
+{name:"Musim Dingin",bg:"linear-gradient(#cfe9ff 62%,#ffffff 62%)",items:[["⛄",50,66,96],["🎄",18,58,92],["🎄",84,58,92],["❄️",30,22,40],["❄️",68,18,40],["🦌",72,86,56],["🧣",50,52,44],["🌙",88,14,48]],diffs:[0,5,7]},
+{name:"Pasar Malam",bg:"linear-gradient(#241047 68%,#4a2a6a 68%)",items:[["🎡",50,42,120],["🎪",18,68,84],["🎠",84,70,80],["🍭",32,88,48],["🎈",70,20,52],["⭐",15,16,38],["🌙",88,14,48],["🍿",62,88,48]],diffs:[0,3,4]}
+];
+const ALT={"☀️":"🌧️","🌻":"🌹","🐶":"🐱","⛵":"🚤","🦀":"🦐","🪁":"🎈","🌙":"☀️","🚗":"🚕","🐈":"🐕","🍰":"🧁","🐭":"🐹","🌻":"🌷","🦉":"🦅","🦊":"🐺","🦋":"🐝","🎒":"👜","🕐":"⏰","🐰":"🐱","🌍":"🪐","🛸":"🚀","👽":"🤖","🦁":"🐯","🦓":"🐴","🦜":"🦉","⛄":"☃️","🦌":"🐎","🧣":"🎩","🎡":"🎢","🍭":"🍬","🎈":"🪁"};
+let lv=0,score=0,found=new Set(),sec=0,timer=null,combo=0,audio=null;
+let starsPerLevel=Array(LEVELS.length).fill(0);
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0);
+ if(id!=='game')clearInterval(timer);
+ $('menuStars').textContent='★ Total bintang: '+starsPerLevel.reduce((a,b)=>a+b,0)+' / '+(LEVELS.length*3);
+ buildGrid();}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('playBtn').onclick=()=>{lv=starsPerLevel.findIndex(s=>s===0);if(lv<0)lv=0;startLevel()};
+$('levelsBtn').onclick=()=>show('levels');
+function buildGrid(){$('levelGrid').innerHTML=LEVELS.map((L,i)=>`<button class="lvl" onclick="lv=${i};startLevel()">${i+1}<small>${L.name}</small><span class="st">${'★'.repeat(starsPerLevel[i])}</span></button>`).join('')}
+function beep(f,d=.15,type='sine'){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function burst(board,x,y){for(let i=0;i<14;i++){const p=document.createElement('div');p.className='particle';p.textContent=['✨','⭐','🎉','💛'][i%4];p.style.left=x+'%';p.style.top=y+'%';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--dy',(Math.random()*160-80)+'px');board.appendChild(p);setTimeout(()=>p.remove(),1000)}}
+function startLevel(){show('game');render()}
+function render(){
+ const L=LEVELS[lv];found=new Set();sec=0;combo=0;clearInterval(timer);
+ timer=setInterval(()=>{sec++;hud()},1000);
+ $('msg').textContent='Level '+(lv+1)+': '+L.name+' — klik yang beda di kanan!';
+ for(const side of['left','right']){
+  const b=$(side);b.innerHTML='';b.style.background=L.bg;
+  L.items.forEach((it,i)=>{
+   const d=document.createElement('div');d.className='el';
+   let ch=it[0];if(side==='right'&&L.diffs.includes(i))ch=ALT[ch]||'❓';
+   d.textContent=ch;d.style.left=it[1]+'%';d.style.top=it[2]+'%';d.style.fontSize=it[3]+'px';b.appendChild(d);
+  });
+ }
+ hud();
+}
+function hud(){$('level').textContent='Lv '+(lv+1)+'/'+LEVELS.length;$('found').textContent='🔎 '+found.size+'/'+LEVELS[lv].diffs.length;$('time').textContent='⏱ '+sec+' dtk';$('score').textContent='⭐ '+score;$('combo').textContent='🔥x'+combo;$('progBar').style.width=(found.size/LEVELS[lv].diffs.length*100)+'%'}
+function ring(board,x,y){const r=document.createElement('div');r.className='ring';r.style.left=x+'%';r.style.top=y+'%';board.appendChild(r)}
+$('right').onclick=e=>{
+ const rect=e.currentTarget.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*100,y=(e.clientY-rect.top)/rect.height*100;
+ const L=LEVELS[lv];let hit=null;
+ for(const i of L.diffs){if(found.has(i))continue;const it=L.items[i];if(Math.hypot(it[1]-x,it[2]-y)<11)hit=i}
+ if(hit===null){score=Math.max(0,score-20);combo=0;beep(160,.25,'sawtooth');e.currentTarget.classList.remove('shake');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('shake');$('msg').textContent='Salah! -20 poin'}
+ else{found.add(hit);combo++;const gain=100+(combo-1)*25;score+=gain;beep(660+combo*80,.18);setTimeout(()=>beep(880+combo*80,.2),90);burst($('right'),L.items[hit][1],L.items[hit][2]);const it=L.items[hit];ring($('right'),it[1],it[2]);ring($('left'),it[1],it[2]);$('msg').textContent='Betul! +'+gain+' 🔥x'+combo;
+  if(found.size===L.diffs.length){clearInterval(timer);const bonus=Math.max(0,300-sec*5);score+=bonus;const stars=sec<=30?3:sec<=60?2:1;starsPerLevel[lv]=Math.max(starsPerLevel[lv],stars);beep(523,.2);setTimeout(()=>beep(659,.2),150);setTimeout(()=>beep(784,.35),300);
+   setTimeout(()=>{$('winTitle').textContent=lv<LEVELS.length-1?'Level Selesai!':'🏆 TAMAT!';$('winStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);$('winScore').innerHTML='Bonus waktu +'+bonus+'<br>Skor: '+score+'<br>Waktu: '+sec+' detik';$('nextBtn').textContent=lv<LEVELS.length-1?'Level Berikutnya ▶':'Main Lagi ↻';show('win')},900)}}
+ hud();
+};
+$('nextBtn').onclick=()=>{lv=lv<LEVELS.length-1?lv+1:0;startLevel()};
+$('hint').onclick=()=>{beep(440,.15);const L=LEVELS[lv],i=L.diffs.find(d=>!found.has(d));if(i===undefined)return;score=Math.max(0,score-50);const it=L.items[i];ring($('right'),it[1],it[2]);hud()};
+$('restart').onclick=()=>render();
+// Musik latar ceria: melodi pentatonik + bass + hi-hat, loop WebAudio
+let musicOn=false,musicTimer=null,step=0,master=null;
+const MEL=[523,587,659,784,880,784,659,587,523,587,659,880,784,659,587,523];
+const BASS=[131,131,175,196,131,131,220,196];
+function tone(f,t,d,type,vol){const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d)}
+function hat(t){const len=audio.sampleRate*.05,buf=audio.createBuffer(1,len,audio.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);const s=audio.createBufferSource();s.buffer=buf;const f=audio.createBiquadFilter();f.type='highpass';f.frequency.value=6000;const g=audio.createGain();g.gain.value=.06;s.connect(f).connect(g).connect(master);s.start(t)}
+function musicStep(){if(!musicOn)return;const t=audio.currentTime+.05,s=step%16;
+ tone(MEL[s],t,.22,'triangle',.12);
+ if(s%2===0)tone(BASS[(s/2)%8],t,.3,'sine',.16);
+ if(s%2===1)hat(t);
+ if(s===0||s===8)tone(1047,t,.4,'sine',.05);
+ step++;musicTimer=setTimeout(musicStep,240)}
+function toggleMusic(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();
+ if(!master){master=audio.createGain();master.gain.value=.8;master.connect(audio.destination)}
+ musicOn=!musicOn;syncMusicBtns();
+ if(musicOn){step=0;musicStep()}else clearTimeout(musicTimer)}catch(e){}};
+
+document.querySelectorAll('.musicBtn').forEach(b=>b.onclick=()=>toggleMusic());
+function syncMusicBtns(){document.querySelectorAll('.musicBtn').forEach(b=>b.textContent=b.classList.contains('iconBtn')?'🎵':(musicOn?'🔇 Musik: Nyala':'🎵 Musik: Mati'))}
+show('menu');
+</script></body></html>
